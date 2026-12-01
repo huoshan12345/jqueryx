@@ -45,6 +45,8 @@ jobs:
               - '**/tsconfig.*.json'
               - '**/tsconfig.json'
               - .github/workflows/build.yml
+              - apps/**
+              - packages/**
 
   build:
     runs-on: ubuntu-latest
