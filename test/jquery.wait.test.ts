@@ -30,13 +30,13 @@ test('detects checked property changes without an attribute mutation', async () 
   expect((await result)[0]).toBe(input);
 });
 
-function wait(
+function wait<TMatch extends Element = HTMLElement>(
   selector: string,
   options: WaitForNodesOptions = {},
 ) {
   const controller = new AbortController();
   controllers.push(controller);
-  const result = $.waitForNodes(selector, { signal: controller.signal, ...options });
+  const result = $.waitForNodes<TMatch>(selector, { signal: controller.signal, ...options });
   pending.push(result);
   void result.catch(() => {});
   return result;
@@ -105,16 +105,49 @@ test('polling complex selectors does not mutate root IDs', async () => {
   expect((await result)[0].tagName).toBe('B');
 });
 
+function stubBrowserContainsError(target: Document | Element = document): void {
+  // jsdom's @asamuzakjp/dom-selector silently returns empty for :contains() instead of
+  // throwing SyntaxError as browsers do, which prevents jQuery from falling back to its
+  // selector engine. Model browser querySelectorAll SyntaxError behavior here.
+  const query = target.querySelectorAll.bind(target);
+  vi.spyOn(target, 'querySelectorAll').mockImplementation((selector: string) => {
+    if (/:contains\(/i.test(selector)) {
+      throw new DOMException(`'${selector}' is not a valid selector.`, 'SyntaxError');
+    }
+    return query(selector);
+  });
+}
+
 test('rechecks selectors when character data changes', async () => {
+  stubBrowserContainsError(document);
   const root = $('<div><span>waiting</span></div>').appendTo(document.body);
-  const query = vi.spyOn(document, 'querySelectorAll');
-  const result = wait('button');
-  root.find('span')[0].firstChild!.nodeValue = '';
+  const result = wait('span:contains("切换旧版")');
+  const completed = vi.fn();
+  void result.then(completed, () => {});
   await vi.advanceTimersByTimeAsync(100);
-  expect(query).toHaveBeenCalledTimes(2);
-  root.append('<button></button>');
+  expect(completed).not.toHaveBeenCalled();
+  root.find('span')[0].firstChild!.nodeValue = '切换旧版';
   await vi.advanceTimersByTimeAsync(100);
-  expect(await result).toHaveLength(1);
+  expect((await result)[0]).toBe(root.find('span')[0]);
+});
+
+test('supports jQuery-specific selectors for existing, inserted, and nested matches', async () => {
+  stubBrowserContainsError(document);
+  const existing = $('<div><span>其他</span><span>切换旧版</span></div>').appendTo(document.body);
+  const matched = await wait<HTMLSpanElement>('span:contains("切换旧版")', { timeoutMs: 0 });
+  expect(matched.toArray()).toEqual([existing.find('span')[1]]);
+  existing.remove();
+
+  const pendingMatch = wait<HTMLDivElement>('div:has(span:contains("切换旧版"))');
+  const inserted = $('<div class="target"><span>切换旧版</span></div>').appendTo(document.body);
+  stubBrowserContainsError(inserted[0]);
+  await vi.advanceTimersByTimeAsync(100);
+  expect((await pendingMatch).toArray()).toEqual([inserted[0]]);
+
+  const list = $('<ul><li>a</li><li>b</li><li>c</li></ul>').appendTo(document.body);
+  expect((await wait('li:eq(1)', { timeoutMs: 0 })).toArray()).toEqual([list.find('li')[1]]);
+  const form = $('<form><input type="text"><input type="checkbox"></form>').appendTo(document.body);
+  expect((await wait('input:text', { timeoutMs: 0 })).toArray()).toEqual([form.find('input')[0]]);
 });
 
 test('waits until detached fragment contents are inserted into the document', async () => {
@@ -171,7 +204,7 @@ test('the static function queries the document element without a receiver', asyn
 
 test.each([25, 250])('uses a configured poll interval of %s ms', async pollIntervalMs => {
   const root = $('<div>').appendTo(document.body);
-  const query = vi.spyOn(document, 'querySelectorAll');
+  const query = vi.spyOn($.fn, 'find');
   const result = wait('button', { pollIntervalMs });
   expect(query).toHaveBeenCalledOnce();
   await vi.advanceTimersByTimeAsync(pollIntervalMs);
@@ -187,7 +220,7 @@ test.each([25, 250])('uses a configured poll interval of %s ms', async pollInter
 
 test.each([25, 150, 200])('honors timeout %s ms even between polls or at a poll deadline', async timeoutMs => {
   const root = $('<div>').appendTo(document.body);
-  const query = vi.spyOn(document, 'querySelectorAll');
+  const query = vi.spyOn($.fn, 'find');
   const result = wait('button', { timeoutMs, pollIntervalMs: 100 });
   const assertion = expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
   await vi.advanceTimersByTimeAsync(timeoutMs - 1);
@@ -202,7 +235,7 @@ test.each([25, 150, 200])('honors timeout %s ms even between polls or at a poll 
 
 test('splits large poll delays without querying early or overflowing the native timer', async () => {
   const root = $('<div>').appendTo(document.body);
-  const query = vi.spyOn(document, 'querySelectorAll');
+  const query = vi.spyOn($.fn, 'find');
   const result = wait('button', { pollIntervalMs: 2_147_483_648, timeoutMs: 2_147_483_658 });
   await vi.advanceTimersByTimeAsync(2_147_483_647);
   expect(query).toHaveBeenCalledOnce();
@@ -232,7 +265,7 @@ test('cancels pending waits with the exact signal reason', async () => {
   const remove = vi.spyOn(controller.signal, 'removeEventListener');
   const reason = { cancelled: true };
   const root = $('<div>').appendTo(document.body);
-  const query = vi.spyOn(document, 'querySelectorAll');
+  const query = vi.spyOn($.fn, 'find');
   const result = wait('button', { signal: controller.signal });
   controller.abort(reason);
   await expect(result).rejects.toBe(reason);
@@ -248,11 +281,11 @@ test('cancellation during a query takes precedence over its matches and does not
   const result = wait('button', { signal: controller.signal });
   const reason = new Error('cancel during query');
   const assertion = expect(result).rejects.toBe(reason);
-  const query = document.querySelectorAll.bind(document);
+  const find = $.fn.find;
   root.append('<button></button>');
-  vi.spyOn(document, 'querySelectorAll').mockImplementation(selector => {
+  vi.spyOn($.fn, 'find').mockImplementation(function (this: JQuery, selector: any) {
     controller.abort(reason);
-    return query(selector);
+    return find.call(this, selector);
   });
   await vi.advanceTimersByTimeAsync(100);
   await assertion;
@@ -270,11 +303,21 @@ test('an already aborted signal takes precedence over existing matches', async (
   expect(observe).not.toHaveBeenCalled();
 });
 
-test.each(['', ' ', '['])('rejects invalid CSS selector %j without leaving timers', async selector => {
+test.each(['', ' '])('rejects empty selector %j with TypeError without leaving timers', async selector => {
   vi.useFakeTimers();
-  await expect(wait(selector)).rejects.toHaveProperty('name', selector.trim() ? 'SyntaxError' : 'TypeError');
+  await expect(wait(selector)).rejects.toBeInstanceOf(TypeError);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+test.each(['[', '<div>', '<span>切换旧版</span>', ':unsupported-pseudo'])(
+  'rejects invalid selector %j without creating nodes or leaving timers',
+  async selector => {
+    vi.useFakeTimers();
+    await expect(wait(selector)).rejects.toThrow(/Syntax error/i);
+    expect(document.body.childNodes).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  },
+);
 
 test('concurrent document waits finish independently without mutating element IDs', async () => {
   const parent = $('<section><div></div></section>').appendTo(document.body);
@@ -306,7 +349,7 @@ test('query failures reject and release the timer and abort listener', async () 
   const remove = vi.spyOn(controller.signal, 'removeEventListener');
   const result = wait('.ready', { signal: controller.signal });
   const error = new Error('query failed');
-  vi.spyOn(document, 'querySelectorAll').mockImplementation(() => { throw error; });
+  vi.spyOn($.fn, 'find').mockImplementation(() => { throw error; });
   const assertion = expect(result).rejects.toBe(error);
   await vi.advanceTimersByTimeAsync(100);
   await assertion;
@@ -327,9 +370,16 @@ test('iframe documents are excluded by default', async () => {
 
 test('includes existing same-origin iframe matches when enabled', async () => {
   const frame = appendFrame();
-  frame.contentDocument!.body.innerHTML = '<button></button>';
+  const frameDocument = frame.contentDocument!;
+  frameDocument.body.innerHTML = '<button></button><span>其他</span><span>切换旧版</span>';
   const result = await wait('button', { includeIframes: true });
-  expect(result[0]).toBe(frame.contentDocument!.querySelector('button'));
+  expect(result[0]).toBe(frameDocument.querySelector('button'));
+  const second = await wait('span:eq(1)', { includeIframes: true });
+  expect(second[0]).toBe(frameDocument.querySelectorAll('span')[1]);
+  stubBrowserContainsError(document);
+  stubBrowserContainsError(frameDocument);
+  const byText = await wait('span:contains("切换旧版")', { includeIframes: true });
+  expect(byText[0]).toBe(frameDocument.querySelectorAll('span')[1]);
 });
 
 test('collects current document and iframe matches while deduplicating iframe documents', async () => {
@@ -370,26 +420,37 @@ test('discovers newly inserted and nested iframe documents', async () => {
 test('rediscovers a replaced iframe document without a load event', async () => {
   const frame = appendFrame();
   const oldDocument = frame.contentDocument!;
-  const oldQuery = vi.spyOn(oldDocument, 'querySelectorAll');
+  const queriedDocuments: unknown[] = [];
+  const find = $.fn.find;
+  vi.spyOn($.fn, 'find').mockImplementation(function (this: JQuery, selector: any) {
+    queriedDocuments.push(this[0]);
+    return find.call(this, selector);
+  });
   const result = wait('button', { includeIframes: true });
   const replacement = document.implementation.createHTMLDocument();
   vi.spyOn(frame, 'contentDocument', 'get').mockReturnValue(replacement);
-  oldQuery.mockClear();
+  queriedDocuments.length = 0;
   oldDocument.body.innerHTML = '<button id="old"></button>';
   replacement.body.innerHTML = '<button id="new"></button>';
   await vi.advanceTimersByTimeAsync(100);
   expect((await result)[0].id).toBe('new');
-  expect(oldQuery).not.toHaveBeenCalled();
+  expect(queriedDocuments.includes(oldDocument)).toBe(false);
 });
 
 test('stops querying a removed iframe while continuing to poll the document', async () => {
   const frame = appendFrame();
-  const oldQuery = vi.spyOn(frame.contentDocument!, 'querySelectorAll');
+  const removedDocument = frame.contentDocument!;
+  const queriedDocuments: unknown[] = [];
+  const find = $.fn.find;
+  vi.spyOn($.fn, 'find').mockImplementation(function (this: JQuery, selector: any) {
+    queriedDocuments.push(this[0]);
+    return find.call(this, selector);
+  });
   const result = wait('button', { includeIframes: true });
   frame.remove();
-  oldQuery.mockClear();
+  queriedDocuments.length = 0;
   await vi.advanceTimersByTimeAsync(100);
-  expect(oldQuery).not.toHaveBeenCalled();
+  expect(queriedDocuments.includes(removedDocument)).toBe(false);
   document.body.append(document.createElement('button'));
   await vi.advanceTimersByTimeAsync(100);
   expect(await result).toHaveLength(1);

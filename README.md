@@ -29,7 +29,7 @@ This entry requires a browser DOM or an initialized DOM environment such as jsdo
 - `this` below means the original collection is returned for chaining. Unless specified otherwise, setters affect every member and return an empty collection unchanged.
 - Attribute and color getters read the first element. `checked()` and `visible()` test whether **any** member matches. Text getters combine content across roots.
 - DOM methods retain their declared constraints: `onClick` accepts HTML elements, `textNodes` accepts Nodes, and `dispatchEvent` accepts EventTargets. Style methods require an inline `style` interface, including HTML and SVG elements.
-- Selectors use jQuery syntax except `$.waitForNodes`, which uses native CSS selectors. Invalid selectors throw when evaluated; `waitForNodes` rejects its promise instead.
+- Selectors use jQuery syntax. Invalid selectors throw when evaluated; `waitForNodes` rejects its promise instead.
 - Native nodes from accessible iframe documents are supported by conversion and guards. Each traversal method specifies whether it searches iframe documents.
 
 ## Collections — `jquery.collection.ts`
@@ -319,7 +319,7 @@ subscription.disconnect();
 
 ### `$.waitForNodes<TMatch extends Element = HTMLElement>(selector, options?)`
 
-Returns `Promise<JQuery<TMatch>>`. Queries the current document immediately with native CSS selectors, then polls until at least one match exists. Resolves with all matches from that query. Requires no pre-existing collection and installs no MutationObserver. The generic specifies the expected element type without validating it at runtime.
+Returns `Promise<JQuery<TMatch>>`. Queries the current document immediately with jQuery selectors, then polls until at least one match exists. Resolves with all matches from that query. Requires no pre-existing collection and installs no MutationObserver. The generic specifies the expected element type without validating it at runtime.
 
 | WaitForNodesOptions | Default | Behavior |
 | --- | --- | --- |
@@ -328,7 +328,7 @@ Returns `Promise<JQuery<TMatch>>`. Queries the current document immediately with
 | `signal` | absent | Cancels with exact signal.reason, including when already aborted. An already-aborted signal takes precedence over existing matches. |
 | `includeIframes` | false | Rediscovers accessible iframe documents recursively every query, including newly added/navigated frames; skips inaccessible documents. |
 
-Empty/non-string selectors reject with TypeError; invalid CSS rejects with the native selector error. Invalid numeric options reject with RangeError. All timers/abort listeners are removed on success, timeout, cancellation or errors. Matches appearing/disappearing between polls can be missed. Shadow trees are not searched automatically.
+Empty/non-string selectors reject with TypeError; invalid selectors (including HTML strings) reject with the jQuery selector error. Invalid numeric options reject with RangeError. All timers/abort listeners are removed on success, timeout, cancellation or errors. Matches appearing/disappearing between polls can be missed. Shadow trees are not searched automatically.
 
 ```ts
 const controller = new AbortController();

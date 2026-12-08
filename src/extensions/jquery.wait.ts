@@ -3,7 +3,7 @@ import type { WaitForNodesOptions } from '../types/lib.js';
 declare global {
   interface JQueryStatic {
     /**
-     * Queries the current document immediately, then polls for a standard CSS selector.
+     * Queries the current document immediately, then polls for a jQuery selector.
      * Returns the matches found at completion. Transient matches between polls may be missed.
      * Rejects on invalid input, timeout, or cancellation and always releases resources.
      */
@@ -57,7 +57,7 @@ $.waitForNodes = function <TMatch extends Element = HTMLElement>(
         const matches = new Set<TMatch>();
         // Set iteration includes documents added while discovering nested frames.
         for (const currentDocument of documents) {
-          for (const node of currentDocument.querySelectorAll<TMatch>(selector)) {
+          for (const node of $(currentDocument).find<TMatch>(selector)) {
             matches.add(node);
           }
           if (!includeIframes) {

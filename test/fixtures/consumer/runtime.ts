@@ -84,8 +84,10 @@ try {
   assert.equal('waitForNodes' in $.fn, false);
   button.appendTo(document.body);
   const waiting = $.waitForNodes<HTMLSpanElement>('span.ready', { timeoutMs: 1_000 });
-  button.find('span').addClass('ready');
+  button.find('span').addClass('ready').text('切换旧版');
   assert.equal((await waiting)[0], button.find('span')[0]);
+  const waitingJQuerySelector = await $.waitForNodes<HTMLSpanElement>('span.ready:first', { timeoutMs: 0 });
+  assert.equal(waitingJQuerySelector[0], button.find('span')[0]);
   button.detach();
 
   const textRoots = $('<div>a<b>b</b></div><div>c</div>');
