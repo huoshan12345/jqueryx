@@ -1,26 +1,26 @@
 declare global {
   interface JQuery<TElement = HTMLElement> {
     /** Reads descendant Text nodes, including template contents. */
-    textContent(this: this & JQuery<Node>): string;
+    textContent(this: JQuery<Node>): string;
     /**
      * Merges each root's descendant text into its first Text node, preserving non-text nodes.
      * Inserts text at the start of an element or fragment that has no Text nodes.
      * HTML template roots store the inserted text in their content fragment.
      */
-    textContent(this: this & JQuery<Node>, value: string): this;
+    textContent<T extends JQuery<Node>>(this: T, value: string): T;
     /** Concatenates direct child Text content across roots; Text roots contribute their own value. Empty returns "". */
-    ownText(this: this & JQuery<Node>): string;
+    ownText(this: JQuery<Node>): string;
     /**
      * Sets direct text on Element and DocumentFragment roots, preserving other children.
      * Updates Text roots directly and skips all other node types.
      */
-    ownText(this: this & JQuery<Node>, value: string): this;
+    ownText<T extends JQuery<Node>>(this: T, value: string): T;
     /** Removes sibling BRs and newline-only Text nodes immediately following descendant BRs; returns this. */
-    collapseBrs(this: this & JQuery<Element>): this;
+    collapseBrs<T extends JQuery<Element>>(this: T): T;
     /** True when nonempty and every root is Text containing only whitespace and at least one newline. */
-    isNewLineTextNode(this: this & JQuery<Node>): boolean;
+    isNewLineTextNode(this: JQuery<Node>): boolean;
     /** Removes each root's leading BRs and newline-only Text nodes, stopping at any other child; returns this. */
-    trimLeadingBrs(this: this & JQuery<Element>): this;
+    trimLeadingBrs<T extends JQuery<Element>>(this: T): T;
   }
 }
 

@@ -4,12 +4,12 @@ import type { RefineUrlsOptions } from '../types/lib.js';
 declare global {
   interface JQuery<TElement = HTMLElement> {
     /** Rewrites matching URLs. Image fallback links require an explicit option. */
-    refineUrls(
-      this: this & JQuery<Element>,
+    refineUrls<T extends JQuery<Element>>(
+      this: T,
       hosts: MatchPattern[],
       baseUrl: URL,
       options?: RefineUrlsOptions | ((path: string) => string),
-    ): this;
+    ): T;
   }
 }
 

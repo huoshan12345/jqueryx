@@ -8,40 +8,40 @@ declare global {
      * @returns Matching ancestors, deduplicated and sorted by jQuery; empty when none match.
      */
     ancestor<K extends keyof HTMLElementTagNameMap>(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       selector: K,
       outermost?: boolean,
       includeSelf?: boolean,
     ): JQuery<HTMLElementTagNameMap[K]>;
     /** Finds matching SVG ancestors, inferring their type from the tag name. */
     ancestor<K extends keyof SVGElementTagNameMap>(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       selector: K,
       outermost?: boolean,
       includeSelf?: boolean,
     ): JQuery<SVGElementTagNameMap[K]>;
     /** Finds matching ancestors; an explicit TMatch must describe the selector's results. */
     ancestor<TMatch extends Element = HTMLElement>(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       selector: string,
       outermost?: boolean,
       includeSelf?: boolean,
     ): JQuery<TMatch>;
     /** Finds descendants; if empty and checkIframesIfEmpty (default true), searches direct iframe documents in this subtree. */
     search<K extends keyof HTMLElementTagNameMap>(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       selector: K,
       checkIframesIfEmpty?: boolean,
     ): JQuery<HTMLElementTagNameMap[K]>;
     /** Finds SVG descendants, falling back to direct iframe documents by default. */
     search<K extends keyof SVGElementTagNameMap>(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       selector: K,
       checkIframesIfEmpty?: boolean,
     ): JQuery<SVGElementTagNameMap[K]>;
     /** Finds descendants with iframe fallback; an explicit TMatch must describe the selector's results. */
     search<TMatch extends Element = HTMLElement>(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       selector: string,
       checkIframesIfEmpty?: boolean,
     ): JQuery<TMatch>;

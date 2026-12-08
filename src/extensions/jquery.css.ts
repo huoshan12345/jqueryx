@@ -7,29 +7,29 @@ type CssValue<TElement> =
 declare global {
   interface JQuery<TElement = HTMLElement> {
     /** Sets cursor: pointer on every element and returns this. */
-    pointer(this: this & JQuery<StyledElement>): this;
+    pointer<T extends JQuery<StyledElement>>(this: T): T;
     /** Sets text-decoration: underline on every element and returns this. */
-    underline(this: this & JQuery<StyledElement>): this;
+    underline<T extends JQuery<StyledElement>>(this: T): T;
     /** Sets display: flex on every element and returns this. */
-    flex(this: this & JQuery<StyledElement>): this;
+    flex<T extends JQuery<StyledElement>>(this: T): T;
     /** Sets flex-wrap on every element (default "wrap") and returns this. */
-    flexWrap(this: this & JQuery<StyledElement>, value?: string): this;
+    flexWrap<T extends JQuery<StyledElement>>(this: T, value?: string): T;
     /** Sets display: inline-block on every element and returns this. */
-    inlineBlock(this: this & JQuery<StyledElement>): this;
+    inlineBlock<T extends JQuery<StyledElement>>(this: T): T;
     /** Sets display: inline-flex on every element and returns this. */
-    inlineFlex(this: this & JQuery<StyledElement>): this;
+    inlineFlex<T extends JQuery<StyledElement>>(this: T): T;
     /** Sets a CSS property with !important. Accepts numeric zero or a CSS string with units where needed. */
-    cssImportant(this: this & JQuery<StyledElement>, propertyName: string, value: string | 0): this;
+    cssImportant<T extends JQuery<StyledElement>>(this: T, propertyName: string, value: string | 0): T;
     /** Skips undefined and empty strings; otherwise forwards the value or callback to jQuery.css. */
-    cssIfNotEmpty(this: this & JQuery<StyledElement>, propertyName: string, value?: CssValue<TElement>): this;
+    cssIfNotEmpty<T extends JQuery<StyledElement>>(this: T, propertyName: string, value?: CssValue<T[number]>): T;
     /** Adds classes unless the input is undefined or empty. Does not catch errors. */
-    addClassIfNotEmpty(this: this & JQuery<Element>, classNames?: string | string[]): this;
+    addClassIfNotEmpty<T extends JQuery<Element>>(this: T, classNames?: string | string[]): T;
     /** Sets padding on every element via jQuery.css; numeric values use px. Returns this. */
-    padding(this: this & JQuery<StyledElement>, value: string | number): this;
+    padding<T extends JQuery<StyledElement>>(this: T, value: string | number): T;
     /** Sets every color; important defaults to false. An empty string removes the inline color. Returns this. */
-    color(this: this & JQuery<StyledElement>, value: string, important?: boolean): this;
+    color<T extends JQuery<StyledElement>>(this: T, value: string, important?: boolean): T;
     /** Reads the first computed color via jQuery.css; undefined for an empty collection. */
-    color(this: this & JQuery<StyledElement>): string | undefined;
+    color(this: JQuery<StyledElement>): string | undefined;
     /**
      * Converts the first element's computed rgb()/rgba() color to #rrggbb or
      * #rrggbbaa for non-opaque colors, rounding each component to one byte.
@@ -37,13 +37,13 @@ declare global {
      * @param uppercase Uses uppercase hex digits. Defaults to false.
      */
     colorHex(
-      this: this & JQuery<StyledElement>,
+      this: JQuery<StyledElement>,
       uppercase?: boolean,
     ): string | undefined;
     /** Returns whether any element matches jQuery :visible (has a layout box); false for an empty collection. */
-    visible(this: this): boolean;
+    visible(): boolean;
     /** Shows or hides every element via jQuery.show/hide and returns this; does not override hidden ancestors. */
-    visible(this: this & JQuery<Element>, value: boolean): this;
+    visible<T extends JQuery<Element>>(this: T, value: boolean): T;
   }
 }
 

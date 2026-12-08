@@ -9,7 +9,7 @@ declare global {
      * Earlier replacements remain if a later callback fails.
      */
     replaceBy<TReplacement extends Element>(
-      this: this & JQuery<Element>,
+      this: JQuery<Element>,
       replacement: (node: JQuery<TElement>, index: number) => JQuery<TReplacement>,
     ): JQuery<TReplacement>;
   }

@@ -13,7 +13,7 @@ declare global {
      * including roots. Accepts jQuery selectors; defaults to []. The array is never modified.
      */
     textNodes(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       traverseSelector?: string,
       excludeSelectors?: readonly string[],
     ): JQuery<Text>;

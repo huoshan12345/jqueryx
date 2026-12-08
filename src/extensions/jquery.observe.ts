@@ -9,7 +9,7 @@ declare global {
      * If registration fails, all observers created by this call are disconnected.
      */
     observe(
-      this: this & JQuery<Node>,
+      this: JQuery<Node>,
       callback: JQueryMutationCallback<TElement>,
       options?: MutationObserverOptionsInit,
     ): JQueryObservation;
